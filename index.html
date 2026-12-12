@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070914" />
+    <meta name="description" content="Stay alive in the system. Collect energy. Survive THE LAST 1%." />
+    <title>THE LAST 1% — Neon Survival</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js" defer></script>
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="The Last 1 percent home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span class="brand-name">THE LAST <b>1%</b></span>
+        </a>
+        <div class="topbar-actions">
+          <div class="best-score"><span class="status-dot"></span> BEST SCORE <strong id="best-score">000000</strong></div>
+          <button class="icon-button" id="sound-button" type="button" aria-label="Mute sound" title="Mute sound">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path class="sound-waves" d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/><path class="mute-slash" d="m16 9 5 6m0-6-5 6"/></svg>
+          </button>
+          <button class="icon-button mixer-button" id="audio-settings-button" type="button" aria-label="Open audio settings" aria-expanded="false" aria-controls="audio-settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          </button>
+          <div class="audio-settings" id="audio-settings" role="group" aria-label="Audio volume controls" hidden>
+            <label class="volume-control" for="music-volume">
+              <span>MUSIC <output id="music-volume-value" for="music-volume">28%</output></span>
+              <input id="music-volume" type="range" min="0" max="1" step="0.01" value="0.28" />
+            </label>
+            <label class="volume-control" for="sfx-volume">
+              <span>SOUND EFFECTS <output id="sfx-volume-value" for="sfx-volume">75%</output></span>
+              <input id="sfx-volume" type="range" min="0" max="1" step="0.01" value="0.75" />
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <section class="game-panel" aria-label="The Last 1 percent game">
+        <div class="arena">
+          <canvas id="game-canvas" aria-label="Game arena. Move left and right to avoid laser gates and collect energy." role="img"></canvas>
+
+          <div class="hud" id="hud" aria-live="polite">
+            <div class="hud-item">
+              <span class="hud-label">SCORE</span>
+              <strong class="hud-value" id="score">000000</strong>
+            </div>
+            <div class="hud-item hud-energy">
+              <span class="hud-label">ENERGY</span>
+              <strong class="hud-value" id="energy">00</strong>
+            </div>
+            <div class="hud-item hud-center">
+              <span class="hud-label">SYSTEM INTEGRITY</span>
+              <strong class="hud-value integrity-value" id="integrity">100<span>%</span></strong>
+            </div>
+            <div class="hud-item hud-coins">
+              <span class="hud-label">COINS</span>
+              <strong class="hud-value coin-value" id="coin-balance">000</strong>
+            </div>
+            <div class="hud-item hud-right">
+              <span class="hud-label">SURVIVED</span>
+              <strong class="hud-value" id="timer">00:00</strong>
+            </div>
+          </div>
+
+          <div class="powerup-status" id="powerup-status" aria-live="polite" hidden>
+            <span class="powerup-chip shield-chip" id="shield-status" hidden>SHIELD <b>READY</b></span>
+            <span class="powerup-chip freeze-chip" id="freeze-status" hidden>TIME FREEZE <b id="freeze-seconds">5</b>s</span>
+            <span class="powerup-chip magnet-chip" id="magnet-status" hidden>ENERGY MAGNET <b>ON</b></span>
+          </div>
+          <div class="wave-banner" id="wave-banner" aria-live="polite" hidden></div>
+
+          <div class="screen screen-menu is-visible" id="menu-screen">
+            <div class="menu-content">
+              <div class="eyebrow"><span></span> SYSTEM BREACH DETECTED</div>
+              <h1>THE LAST<br /><span>1%</span></h1>
+              <p class="tagline">One core. One system. <strong>Don't let it go dark.</strong></p>
+              <div class="menu-core" aria-hidden="true">
+                <span class="menu-core-orbit menu-core-orbit-outer"></span>
+                <span class="menu-core-orbit menu-core-orbit-inner"></span>
+                <span class="menu-core-sphere"></span>
+                <span class="menu-core-spark"></span>
+              </div>
+              <div class="menu-energy-track" aria-hidden="true"><span></span></div>
+              <button class="primary-button" id="start-button" type="button">
+                <span>START GAME</span><span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <div class="menu-action-row">
+                <button class="secondary-button shop-entry-button" id="shop-button" type="button">
+                  <span>CORE SHOP</span><span id="menu-shop-balance">000 COINS</span>
+                </button>
+                <button class="secondary-button menu-progression-button" id="achievements-button" type="button">
+                  <span>ACHIEVEMENTS</span><strong id="achievement-menu-progress">0 / 7</strong>
+                </button>
+                <button class="secondary-button menu-progression-button" id="missions-button" type="button">
+                  <span>MISSIONS</span><strong id="mission-menu-progress">0 / 3</strong>
+                </button>
+              </div>
+              <p class="control-hint"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> to move</p>
+            </div>
+            <div class="menu-side-note" aria-hidden="true">STAY ALIVE / STAY ONLINE</div>
+          </div>
+
+          <div class="screen screen-shop" id="shop-screen" aria-hidden="true">
+            <section class="shop-window" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+              <header class="shop-header">
+                <div>
+                  <div class="eyebrow"><span></span> CORE EVOLUTION</div>
+                  <h2 id="shop-title">SKIN <span>SHOP</span></h2>
+                </div>
+                <button class="secondary-button shop-back-button" id="shop-back-button" type="button">BACK</button>
+              </header>
+              <div class="shop-summary">
+                <div class="shop-wallet"><span>AVAILABLE COINS</span><strong id="shop-coin-balance">000</strong></div>
+                <div class="shop-progression">
+                  <div><span>CORE COLLECTION</span><strong id="skin-progress-label">1 / 5 UNLOCKED</strong></div>
+                  <progress id="skin-progress" max="5" value="1">1 / 5</progress>
+                </div>
+              </div>
+              <p class="shop-feedback" id="shop-feedback" aria-live="polite">Unlock new cores with coins collected in a run.</p>
+              <div class="shop-grid" id="shop-grid">
+                <article class="skin-card" data-skin-card="default">
+                  <div class="skin-preview" data-skin-preview="default" role="img" aria-label="Cyan Default Core preview"><span class="preview-orbit"></span><span class="preview-core"></span></div>
+                  <div class="skin-card-heading"><h3>DEFAULT CORE</h3><span class="skin-state">EQUIPPED</span></div>
+                  <p class="skin-price">FREE <span>STARTER CORE</span></p>
+                  <button class="skin-action" data-skin-action="default" type="button" disabled>EQUIPPED</button>
+                </article>
+                <article class="skin-card" data-skin-card="phantom">
+                  <div class="skin-preview" data-skin-preview="phantom" role="img" aria-label="Purple Phantom Core preview"><span class="preview-orbit"></span><span class="preview-core"></span></div>
+                  <div class="skin-card-heading"><h3>PHANTOM CORE</h3><span class="skin-state">LOCKED</span></div>
+                  <p class="skin-price">300 <span>COINS</span></p>
+                  <button class="skin-action" data-skin-action="phantom" type="button">BUY · 300</button>
+                </article>
+                <article class="skin-card" data-skin-card="inferno">
+                  <div class="skin-preview" data-skin-preview="inferno" role="img" aria-label="Red Inferno Core preview"><span class="preview-orbit"></span><span class="preview-core"></span></div>
+                  <div class="skin-card-heading"><h3>INFERNO CORE</h3><span class="skin-state">LOCKED</span></div>
+                  <p class="skin-price">600 <span>COINS</span></p>
+                  <button class="skin-action" data-skin-action="inferno" type="button">BUY · 600</button>
+                </article>
+                <article class="skin-card" data-skin-card="golden">
+                  <div class="skin-preview" data-skin-preview="golden" role="img" aria-label="Gold Golden Core preview"><span class="preview-orbit"></span><span class="preview-core"></span></div>
+                  <div class="skin-card-heading"><h3>GOLDEN CORE</h3><span class="skin-state">LOCKED</span></div>
+                  <p class="skin-price">1,000 <span>COINS</span></p>
+                  <button class="skin-action" data-skin-action="golden" type="button">BUY · 1,000</button>
+                </article>
+                <article class="skin-card" data-skin-card="void">
+                  <div class="skin-preview" data-skin-preview="void" role="img" aria-label="Animated Void Core preview"><span class="preview-orbit"></span><span class="preview-core"></span></div>
+                  <div class="skin-card-heading"><h3>VOID CORE</h3><span class="skin-state">LOCKED</span></div>
+                  <p class="skin-price">2,000 <span>COINS</span></p>
+                  <button class="skin-action" data-skin-action="void" type="button">BUY · 2,000</button>
+                </article>
+              </div>
+            </section>
+          </div>
+
+          <div class="screen screen-progress" id="achievement-screen" aria-hidden="true">
+            <section class="progress-window" role="dialog" aria-modal="true" aria-labelledby="achievement-title">
+              <header class="progress-header">
+                <div>
+                  <div class="eyebrow"><span></span> PERMANENT RECORD</div>
+                  <h2 id="achievement-title">ACHIEVE<span>MENTS</span></h2>
+                </div>
+                <button class="secondary-button progress-back-button" id="achievements-back-button" type="button">BACK</button>
+              </header>
+              <p class="progress-intro">Prove your core can outlast the system. Each record pays once.</p>
+              <div class="progress-list" id="achievement-list"></div>
+            </section>
+          </div>
+
+          <div class="screen screen-progress" id="mission-screen" aria-hidden="true">
+            <section class="progress-window" role="dialog" aria-modal="true" aria-labelledby="mission-title">
+              <header class="progress-header">
+                <div>
+                  <div class="eyebrow"><span></span> DAILY CONTRACTS</div>
+                  <h2 id="mission-title">ACTIVE <span>MISSIONS</span></h2>
+                </div>
+                <button class="secondary-button progress-back-button" id="missions-back-button" type="button">BACK</button>
+              </header>
+              <p class="progress-intro"><span id="mission-date"></span> · Progress carries across runs. Reset uses your local date.</p>
+              <div class="progress-list" id="mission-list"></div>
+            </section>
+          </div>
+
+          <div class="screen screen-tutorial" id="tutorial-screen" aria-hidden="true">
+            <section class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+              <div class="eyebrow"><span></span> FIRST BOOT · SAFE SIMULATION</div>
+              <h2 id="tutorial-title">MOVE YOUR<br /><span>CORE.</span></h2>
+              <p class="tutorial-lead">Try steering now. The arena is safe until you launch your first run.</p>
+              <div class="tutorial-instructions">
+                <p><b>MOVE</b><span>Use A / D, ← / →, or the touch controls.</span></p>
+                <p><b>SURVIVE</b><span>Find the openings in laser gates; collect energy and coins as you pass.</span></p>
+                <p><b>ADAPT</b><span>Shield absorbs one hit. Freeze slows hazards; magnet pulls energy closer.</span></p>
+              </div>
+              <p class="tutorial-feedback" id="tutorial-feedback" aria-live="polite">Move left or right to test your controls.</p>
+              <button class="primary-button" id="tutorial-start-button" type="button"><span>BEGIN RUN</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            </section>
+          </div>
+
+          <div class="screen screen-countdown" id="countdown-screen" aria-hidden="true">
+            <div class="countdown-content">
+              <div class="eyebrow"><span></span> CORE BOOT SEQUENCE</div>
+              <strong id="countdown-value" aria-live="polite">3</strong>
+              <span class="countdown-caption">GET READY</span>
+            </div>
+          </div>
+
+          <div class="screen screen-pause" id="pause-screen" aria-hidden="true">
+            <div class="modal-card">
+              <div class="eyebrow"><span></span> SIGNAL ON HOLD</div>
+              <h2>PAUSED<span>.</span></h2>
+              <p>Your core is safe. For now.</p>
+              <div class="pause-actions">
+                <button class="primary-button" id="resume-button" type="button"><span>RESUME</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+                <button class="secondary-button" id="pause-restart-button" type="button">RESTART RUN</button>
+                <button class="secondary-button" id="menu-button" type="button">MAIN MENU</button>
+              </div>
+              <p class="control-hint">Press <kbd>ESC</kbd> or <kbd>P</kbd> to resume</p>
+            </div>
+          </div>
+
+          <div class="screen screen-over" id="over-screen" aria-hidden="true">
+            <div class="modal-card">
+              <div class="eyebrow"><span></span> CONNECTION LOST</div>
+              <h2>CORE<br /><span>OFFLINE.</span></h2>
+              <p class="result-label">FINAL SCORE</p>
+              <strong class="final-score" id="final-score">000000</strong>
+              <p class="new-best" id="new-best" hidden>✦ &nbsp; NEW PERSONAL BEST</p>
+              <div class="results-grid">
+                <div class="result-stat"><span>SURVIVAL TIME</span><strong id="final-time">00:00</strong></div>
+                <div class="result-stat"><span>COINS COLLECTED</span><strong id="final-coins">0</strong></div>
+              </div>
+              <section class="run-achievements" id="run-achievements-section" hidden>
+                <h3>ACHIEVEMENTS EARNED THIS RUN</h3>
+                <ul id="run-achievement-list"></ul>
+              </section>
+              <div class="results-actions">
+                <button class="primary-button" id="restart-button" type="button"><span>TRY AGAIN</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+                <button class="secondary-button" id="gameover-menu-button" type="button">MAIN MENU</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="achievement-toast" id="achievement-toast" aria-live="polite" aria-atomic="true" hidden>
+            <span class="achievement-toast-icon" aria-hidden="true">✦</span>
+            <span class="achievement-toast-copy">
+              <span id="achievement-toast-kicker">ACHIEVEMENT UNLOCKED</span>
+              <strong id="achievement-toast-title"></strong>
+              <span id="achievement-toast-reward"></span>
+            </span>
+          </div>
+
+          <div class="touch-controls" aria-label="Touch movement controls">
+            <button class="touch-button" id="left-button" type="button" aria-label="Move left">←</button>
+            <button class="touch-button" id="right-button" type="button" aria-label="Move right">→</button>
+          </div>
+
+          <button class="pause-button" id="pause-button" type="button" aria-label="Pause game" title="Pause game">
+            <span></span><span></span>
+          </button>
+        </div>
+        <footer class="panel-footer">
+          <span><i class="footer-signal"></i> SYSTEM STATUS <b id="system-status">STANDBY</b></span>
+          <span class="footer-center">COLLECT <b>ENERGY</b> &nbsp;·&nbsp; AVOID <b>LASERS</b></span>
+          <span class="footer-version">BUILD <b>01.01</b></span>
+        </footer>
+      </section>
+
+      <footer class="page-footer">
+        <span>BUILT FOR THE EDGE OF YOUR SEAT</span>
+        <span>© <span id="year"></span> THE LAST 1%</span>
+      </footer>
+    </main>
+  </body>
+</html>
