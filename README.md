@@ -36,8 +36,6 @@ The goal is simple: survive, improve your score, and beat your personal best.
 
 ## Screenshots
 
-## Screenshots
-
 <img width="1907" height="867" alt="image" src="https://github.com/user-attachments/assets/b12ce0c9-1e7f-4fbf-a259-1c0298801080" />
 
 
