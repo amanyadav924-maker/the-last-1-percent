@@ -37,7 +37,6 @@
     runAchievementList: document.getElementById("run-achievement-list"),
     newBest: document.getElementById("new-best"),
     status: document.getElementById("system-status"),
-    touchControls: document.querySelector(".touch-controls"),
     menu: document.getElementById("menu-screen"),
     tutorial: document.getElementById("tutorial-screen"),
     tutorialFeedback: document.getElementById("tutorial-feedback"),
@@ -97,6 +96,7 @@
   ];
   const SKIN_BY_ID = new Map(SKINS.map((skin) => [skin.id, skin]));
   const keys = { left: false, right: false };
+  let activeTouchPointer = null;
   const state = {
     mode: "menu",
     width: 0,
@@ -598,7 +598,7 @@
     const canPause = mode === "playing" || mode === "countdown";
     const canControl = canPause || mode === "tutorial";
     elements.pauseButton.classList.toggle("is-visible", canPause);
-    elements.touchControls.classList.toggle("is-visible", canControl);
+    if (!canControl) activeTouchPointer = null;
     const focusTargets = {
       menu: document.getElementById("start-button"),
       tutorial: elements.tutorialStartButton,
@@ -695,7 +695,7 @@
   function clearControls() {
     keys.left = false;
     keys.right = false;
-    elements.touchControls.querySelectorAll(".touch-button").forEach((button) => button.classList.remove("is-pressed"));
+    activeTouchPointer = null;
   }
 
   function updatePowerupHud() {
@@ -1784,7 +1784,11 @@
   function setDirection(direction, pressed) {
     if (pressed && state.mode !== "playing" && state.mode !== "countdown" && state.mode !== "tutorial") return;
     keys[direction] = pressed;
-    if (pressed && state.mode === "tutorial" && !state.tutorialMoved) {
+    if (pressed) confirmTutorialMovement();
+  }
+
+  function confirmTutorialMovement() {
+    if (state.mode === "tutorial" && !state.tutorialMoved) {
       state.tutorialMoved = true;
       elements.tutorialFeedback.textContent = "CONTROL LINK CONFIRMED · YOU'RE READY.";
     }
@@ -1858,23 +1862,49 @@
   });
   window.addEventListener("pagehide", stopMusic);
 
-  for (const [id, direction] of [["left-button", "left"], ["right-button", "right"]]) {
-    const button = document.getElementById(id);
-    button.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      button.classList.add("is-pressed");
-      setDirection(direction, true);
-    });
-    const release = () => {
-      button.classList.remove("is-pressed");
-      setDirection(direction, false);
-    };
-    button.addEventListener("pointerup", release);
-    button.addEventListener("pointercancel", release);
-    button.addEventListener("lostpointercapture", release);
+  function setTouchTarget(clientX) {
+    const rect = elements.arena.getBoundingClientRect();
+    const x = clientX - rect.left;
+    state.player.targetX = clamp(x, PLAYER_RADIUS + 10, state.width - PLAYER_RADIUS - 10);
+    confirmTutorialMovement();
   }
 
+  elements.arena.addEventListener("pointerdown", (event) => {
+    const playableMode = state.mode === "playing" || state.mode === "countdown" || state.mode === "tutorial";
+    const startsOnControl = event.target instanceof Element && Boolean(event.target.closest("button, a, input"));
+    if (event.pointerType !== "touch" || !playableMode || startsOnControl) return;
+    event.preventDefault();
+    activeTouchPointer = event.pointerId;
+    elements.arena.setPointerCapture(event.pointerId);
+    setTouchTarget(event.clientX);
+  });
+  elements.arena.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== activeTouchPointer) return;
+    event.preventDefault();
+    setTouchTarget(event.clientX);
+  });
+  const endTouchDrag = (event) => {
+    if (event.pointerId === activeTouchPointer) activeTouchPointer = null;
+  };
+  elements.arena.addEventListener("pointerup", endTouchDrag);
+  elements.arena.addEventListener("pointercancel", endTouchDrag);
+  elements.arena.addEventListener("lostpointercapture", endTouchDrag);
+
+  const coarsePointer = window.matchMedia("(pointer: coarse)");
+  const updateControlHint = () => {
+    document.documentElement.classList.toggle("touch-device", coarsePointer.matches);
+  };
+  updateControlHint();
+  if (typeof coarsePointer.addEventListener === "function") {
+    coarsePointer.addEventListener("change", updateControlHint);
+  } else {
+    coarsePointer.addListener(updateControlHint);
+  }
+
+  if (typeof ResizeObserver === "function") {
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(elements.arena);
+  }
   window.addEventListener("resize", resize);
   const savedBest = Number(readStoredValue(STORAGE_SCORE, "0"));
   state.best = Number.isFinite(savedBest) ? Math.max(0, Math.floor(savedBest)) : 0;
