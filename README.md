@@ -36,7 +36,9 @@ The goal is simple: survive, improve your score, and beat your personal best.
 
 ## Screenshots
 
-Add gameplay screenshots here.
+## Screenshots
+
+![THE LAST 1% Gameplay](screenshots/gameplay.png)
 
 ## Run Locally
 
